@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: expense_db
+      MYSQL_USER: expense_user
+      MYSQL_PASSWORD: expense_pass
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - ai-net
+
+  java:
+    build:
+      context: ../java_backend
+      dockerfile: Dockerfile
+    depends_on:
+      - mysql
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/expense_db
+      SPRING_DATASOURCE_USERNAME: expense_user
+      SPRING_DATASOURCE_PASSWORD: expense_pass
+    ports:
+      - "8080:8080"
+    networks:
+      - ai-net
+
+  python:
+    build:
+      context: ../python_backend
+      dockerfile: Dockerfile
+    depends_on:
+      - mysql
+      - java
+    environment:
+      JAVA_HOST: http://java:8080
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: expense_db
+      MYSQL_USER: expense_user
+      MYSQL_PASSWORD: expense_pass
+    ports:
+      - "8000:8000"
+    networks:
+      - ai-net
+
+networks:
+  ai-net:
+
+volumes:
+  mysql_data:
